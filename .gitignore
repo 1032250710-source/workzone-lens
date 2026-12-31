@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# WorkZone Lens local files
+cache/
+workzone.db
+*.db
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
