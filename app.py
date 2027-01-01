@@ -17,7 +17,7 @@ import os
 
 API_URL = os.getenv(
     "API_URL",
-    "http://127.0.0.1:8000"
+    "https://workzone-lens.onrender.com"
 ).rstrip("/")
 
 try:
@@ -65,6 +65,58 @@ try:
 
 except requests.exceptions.RequestException:
     st.error("Unable to retrieve construction zones.")
+
+# Register a construction zone
+with st.expander("➕ Register a Construction Zone"):
+    with st.form("register_construction_zone_form"):
+        new_zone_name = st.text_input("Construction Zone Name")
+        new_latitude = st.number_input("Latitude", min_value=-90.0, max_value=90.0, value=19.0760, format="%.6f")
+        new_longitude = st.number_input("Longitude", min_value=-180.0, max_value=180.0, value=72.8777, format="%.6f")
+        new_construction_type = st.selectbox(
+            "Construction Type",
+            ["Road Work", "Footpath Repair", "Utility Work", "Building Construction", "Other"]
+        )
+        date_col1, date_col2 = st.columns(2)
+        with date_col1:
+            new_start_date = st.date_input("Start Date")
+        with date_col2:
+            new_completion_date = st.date_input("Expected Completion Date")
+        new_radius = st.number_input(
+            "Potential Impact Radius (km)",
+            min_value=0.1,
+            max_value=10.0,
+            value=0.5,
+            step=0.1
+        )
+        register_zone = st.form_submit_button("Register Construction Zone")
+
+        if register_zone:
+            if not new_zone_name.strip():
+                st.error("Please enter a construction zone name.")
+            elif new_completion_date < new_start_date:
+                st.error("Expected completion date cannot be before the start date.")
+            else:
+                try:
+                    create_response = requests.post(
+                        f"{API_URL}/construction-zones",
+                        json={
+                            "zone_name": new_zone_name.strip(),
+                            "latitude": new_latitude,
+                            "longitude": new_longitude,
+                            "construction_type": new_construction_type,
+                            "start_date": new_start_date.isoformat(),
+                            "expected_completion_date": new_completion_date.isoformat(),
+                            "impact_radius_km": new_radius
+                        },
+                        timeout=30
+                    )
+                    if create_response.status_code in (200, 201):
+                        st.success("Construction zone registered successfully.")
+                        st.rerun()
+                    else:
+                        st.error(f"Registration failed ({create_response.status_code}): {create_response.text}")
+                except requests.exceptions.RequestException as error:
+                    st.error(f"Could not register the construction zone: {error}")
 
 # Construction Zone Selection
 st.divider()
@@ -460,6 +512,9 @@ current_impact = locals().get("impact_data", {})
 current_pedestrian = locals().get("pedestrian_data", {})
 
 facility_impacts = current_impact.get("facility_impacts", [])
+healthcare = []
+education = []
+transport = []
 
 if facility_impacts:
 
