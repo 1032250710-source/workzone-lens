@@ -50,7 +50,11 @@ try:
 except requests.exceptions.RequestException:
     st.error("Backend is not running. Start your FastAPI server first.")
 
-# Retrieve construction zones
+# Retrieve construction zones. Initialise the list first so every
+# dashboard section can render a clear state even if the API is unavailable.
+zones = []
+zones_load_error = None
+
 try:
     response = requests.get(
         f"{API_URL}/construction-zones",
@@ -58,18 +62,33 @@ try:
     )
 
     if response.status_code == 200:
-        zones = response.json()["construction_zones"]
+        payload = response.json()
+        zones = payload.get("construction_zones", [])
+        if not isinstance(zones, list):
+            zones = []
+            zones_load_error = "The backend returned an unexpected zones format."
+    else:
+        zones_load_error = (
+            f"Construction-zone API returned HTTP {response.status_code}: "
+            f"{response.text[:300]}"
+        )
 
-        st.header("Registered Construction Zones")
+except requests.exceptions.RequestException as error:
+    zones_load_error = str(error)
 
-        if zones:
-            df = pd.DataFrame(zones)
-            st.dataframe(df, use_container_width=True)
-        else:
-            st.info("No construction zones registered yet.")
+st.header("Registered Construction Zones")
 
-except requests.exceptions.RequestException:
-    st.error("Unable to retrieve construction zones.")
+if zones_load_error:
+    st.error(f"Could not load registered zones: {zones_load_error}")
+elif zones:
+    st.dataframe(pd.DataFrame(zones), use_container_width=True)
+    st.caption(f"{len(zones)} registered construction zone(s) loaded from the backend.")
+else:
+    st.warning(
+        "No construction zones are currently stored in the live backend. "
+        "Register a zone below; the analysis, map and accessibility sections "
+        "need a saved zone to display location-specific results."
+    )
 
 # Register a construction zone
 with st.expander("➕ Register a Construction Zone"):
@@ -131,7 +150,7 @@ pedestrian_data = {}
 st.divider()
 st.header("Construction Impact Analysis")
 
-if 'zones' in locals() and zones:
+if zones:
 
     zone_options = {
         f"{zone['zone_name']} (ID: {zone['id']})": zone
