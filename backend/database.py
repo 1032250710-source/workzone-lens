@@ -1,7 +1,12 @@
 
+import os
 import sqlite3
+from pathlib import Path
 
-DATABASE_NAME = "workzone.db"
+DATABASE_NAME = os.getenv(
+    "WORKZONE_DB_PATH",
+    str(Path(__file__).resolve().parent.parent / "workzone.db")
+)
 
 def get_connection():
     connection = sqlite3.connect(DATABASE_NAME)
