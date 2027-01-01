@@ -205,7 +205,7 @@ if 'zones' in locals() and zones:
         pedestrian_response = requests.get(
             f"{API_URL}/construction-zones/{zone_id}/pedestrian-analysis",
             params={"radius_km": 1.0},
-            timeout=120
+            timeout=45
         )
 
         if pedestrian_response.status_code == 200:
