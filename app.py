@@ -123,6 +123,10 @@ with st.expander("➕ Register a Construction Zone"):
                 except requests.exceptions.RequestException as error:
                     st.error(f"Could not register the construction zone: {error}")
 
+# Shared analysis results for the selected zone.
+impact_data = {}
+pedestrian_data = {}
+
 # Construction Zone Selection
 st.divider()
 st.header("Construction Impact Analysis")
@@ -285,67 +289,22 @@ st.header("🗺️ Interactive Construction & Pedestrian Map")
 if 'zones' in locals() and zones:
 
     try:
-        # Fetch each external data source independently. A failed
-        # Overpass request must not prevent the base construction map
-        # from being displayed.
-        nearby_places = []
-        nearby_error = None
+        # Reuse the analysis responses already fetched above. This
+        # avoids repeated OpenStreetMap requests and rate limiting.
+        nearby_places = impact_data.get("facility_impacts", [])
 
-        try:
-            nearby_response = requests.get(
-                f"{API_URL}/construction-zones/{zone_id}/nearby-infrastructure",
-                params={"radius_km": 1.0},
-                timeout=45
-            )
-            if nearby_response.status_code == 200:
-                nearby_places = nearby_response.json().get(
-                    "nearby_infrastructure", []
-                )
-            else:
-                nearby_error = (
-                    f"Nearby infrastructure service returned "
-                    f"{nearby_response.status_code}: "
-                    f"{nearby_response.text[:300]}"
-                )
-        except requests.exceptions.RequestException as error:
-            nearby_error = str(error)
-
-        pedestrian_data = {}
-        pedestrian_error = None
-
-        try:
-            pedestrian_response = requests.get(
-                f"{API_URL}/construction-zones/{zone_id}/pedestrian-analysis",
-                params={"radius_km": 1.0},
-                timeout=45
-            )
-            if pedestrian_response.status_code == 200:
-                pedestrian_data = pedestrian_response.json().get(
-                    "pedestrian_analysis", {}
-                )
-                if pedestrian_data.get("status") != "success":
-                    pedestrian_error = pedestrian_data.get(
-                        "message", "Pedestrian network data is unavailable."
-                    )
-            else:
-                pedestrian_error = (
-                    f"Pedestrian analysis service returned "
-                    f"{pedestrian_response.status_code}: "
-                    f"{pedestrian_response.text[:300]}"
-                )
-        except requests.exceptions.RequestException as error:
-            pedestrian_error = str(error)
-
-        if nearby_error:
-            st.warning(
-                "The construction map will still be shown, but nearby "
-                f"facility markers are unavailable: {nearby_error}"
+        if not nearby_places:
+            st.info(
+                "Facility markers are unavailable until OpenStreetMap "
+                "returns nearby infrastructure data."
             )
 
-        if pedestrian_error:
-            st.warning(
-                "The construction map will still be shown, but mapped "
-                f"pedestrian paths/crossings are unavailable: {pedestrian_error}"
+        if pedestrian_data.get("status") != "success":
+            st.info(
+                pedestrian_data.get(
+                    "message",
+                    "Mapped pedestrian paths and crossings are temporarily unavailable."
+                )
             )
 
         # Create map
@@ -837,17 +796,10 @@ st.header("📊 Pedestrian Disruption Score")
 if 'zones' in locals() and zones:
 
     try:
-        score_response = requests.get(
-            f"{API_URL}/construction-zones/{zone_id}/pedestrian-analysis",
-            params={"radius_km": 1.0},
-            timeout=120
-        )
+        # Reuse the pedestrian analysis response loaded above.
+        score_data = pedestrian_data
 
-        if score_response.status_code == 200:
-
-            score_data = score_response.json().get(
-                "pedestrian_analysis", {}
-            )
+        if score_data.get("status") == "success":
 
             score = score_data.get(
                 "pedestrian_disruption_score"
@@ -907,11 +859,13 @@ if 'zones' in locals() and zones:
             )
 
         else:
-            st.error(
-                f"Unable to calculate score: "
-                f"{score_response.status_code}"
+            st.warning(
+                score_data.get(
+                    "message",
+                    "Pedestrian data is unavailable, so the score cannot be calculated."
+                )
             )
 
-    except requests.exceptions.RequestException as e:
-        st.error(f"Score calculation error: {e}")
+    except Exception as e:
+        st.error(f"Score display error: {e}")
 
