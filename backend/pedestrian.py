@@ -1,6 +1,8 @@
 
 import osmnx as ox
 
+from backend.overpass import run_overpass_query
+
 def get_tag_values(value):
     """Convert an OpenStreetMap tag into a list of strings."""
     if value is None:
@@ -17,11 +19,14 @@ def analyze_pedestrian_network(latitude, longitude, radius_km=0.5):
         center = (latitude, longitude)
 
         # Retrieve the walking network from OpenStreetMap
-        graph = ox.graph_from_point(
-            center,
-            dist=radius_km * 1000,
-            network_type="walk",
-            simplify=True
+        graph = run_overpass_query(
+            lambda: ox.graph_from_point(
+                center,
+                dist=radius_km * 1000,
+                network_type="walk",
+                simplify=True
+            ),
+            operation="pedestrian network lookup"
         )
 
         nodes, edges = ox.graph_to_gdfs(graph)

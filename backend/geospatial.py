@@ -2,6 +2,8 @@
 import osmnx as ox
 from geopy.distance import geodesic
 
+from backend.overpass import run_overpass_query
+
 def find_nearby_infrastructure(latitude, longitude, radius_km=1.0):
 
     # Define the infrastructure categories
@@ -27,10 +29,13 @@ def find_nearby_infrastructure(latitude, longitude, radius_km=1.0):
     # Fetch infrastructure from OpenStreetMap
     center = (latitude, longitude)
 
-    places = ox.features_from_point(
-        center,
-        tags=tags,
-        dist=radius_km * 1000
+    places = run_overpass_query(
+        lambda: ox.features_from_point(
+            center,
+            tags=tags,
+            dist=radius_km * 1000
+        ),
+        operation="nearby infrastructure lookup"
     )
 
     results = []

@@ -1,15 +1,16 @@
-import osmnx as ox
-from fastapi import FastAPI, HTTPException, Query
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
 from backend.database import get_connection, create_tables
 from backend.geospatial import find_nearby_infrastructure
 from backend.impact import calculate_impact
+from backend.overpass import OverpassUnavailableError
 from backend.pedestrian import analyze_pedestrian_network
-from fastapi import UploadFile, File, Form
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
-from uuid import uuid4
-ox.settings.overpass_url = "https://overpass.private.coffee/api"
+
 class ConstructionZone(BaseModel):
     zone_name: str
     latitude: float
@@ -157,11 +158,20 @@ def get_nearby_infrastructure(
             detail="Construction zone not found"
         )
 
-    nearby_places = find_nearby_infrastructure(
-        zone["latitude"],
-        zone["longitude"],
-        radius_km
-    )
+    try:
+        nearby_places = find_nearby_infrastructure(
+            zone["latitude"],
+            zone["longitude"],
+            radius_km
+        )
+    except OverpassUnavailableError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "OpenStreetMap data is temporarily unavailable. "
+                "Please retry shortly. " + str(error)
+            )
+        ) from error
 
     return {
         "zone_id": zone_id,
@@ -193,11 +203,20 @@ def get_impact_analysis(
             detail="Construction zone not found"
         )
 
-    nearby_places = find_nearby_infrastructure(
-        zone["latitude"],
-        zone["longitude"],
-        radius_km
-    )
+    try:
+        nearby_places = find_nearby_infrastructure(
+            zone["latitude"],
+            zone["longitude"],
+            radius_km
+        )
+    except OverpassUnavailableError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "OpenStreetMap data is temporarily unavailable. "
+                "Please retry shortly. " + str(error)
+            )
+        ) from error
 
     impact_data = calculate_impact(nearby_places)
 
