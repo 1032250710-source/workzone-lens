@@ -1,4 +1,4 @@
-
+import osmnx as ox
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from backend.database import get_connection, create_tables
@@ -10,6 +10,7 @@ from fastapi import UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from uuid import uuid4
+ox.settings.overpass_url = "https://overpass.private.coffee/api"
 class ConstructionZone(BaseModel):
     zone_name: str
     latitude: float
