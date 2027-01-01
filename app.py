@@ -147,7 +147,7 @@ if 'zones' in locals() and zones:
         impact_response = requests.get(
             f"{API_URL}/construction-zones/{zone_id}/impact-analysis",
             params={"radius_km": 1.0},
-            timeout=120
+            timeout=45
         )
 
         if impact_response.status_code == 200:
@@ -285,34 +285,67 @@ st.header("🗺️ Interactive Construction & Pedestrian Map")
 if 'zones' in locals() and zones:
 
     try:
-        # Retrieve nearby infrastructure
-        nearby_response = requests.get(
-            f"{API_URL}/construction-zones/{zone_id}/nearby-infrastructure",
-            params={"radius_km": 1.0},
-            timeout=120
-        )
-
-        # Retrieve pedestrian network
-        pedestrian_response = requests.get(
-            f"{API_URL}/construction-zones/{zone_id}/pedestrian-analysis",
-            params={"radius_km": 1.0},
-            timeout=120
-        )
-
+        # Fetch each external data source independently. A failed
+        # Overpass request must not prevent the base construction map
+        # from being displayed.
         nearby_places = []
+        nearby_error = None
 
-        if nearby_response.status_code == 200:
-            nearby_places = nearby_response.json().get(
-                "nearby_infrastructure", []
+        try:
+            nearby_response = requests.get(
+                f"{API_URL}/construction-zones/{zone_id}/nearby-infrastructure",
+                params={"radius_km": 1.0},
+                timeout=45
             )
-        else:
-            st.warning("Nearby infrastructure data unavailable.")
+            if nearby_response.status_code == 200:
+                nearby_places = nearby_response.json().get(
+                    "nearby_infrastructure", []
+                )
+            else:
+                nearby_error = (
+                    f"Nearby infrastructure service returned "
+                    f"{nearby_response.status_code}: "
+                    f"{nearby_response.text[:300]}"
+                )
+        except requests.exceptions.RequestException as error:
+            nearby_error = str(error)
 
         pedestrian_data = {}
+        pedestrian_error = None
 
-        if pedestrian_response.status_code == 200:
-            pedestrian_data = pedestrian_response.json().get(
-                "pedestrian_analysis", {}
+        try:
+            pedestrian_response = requests.get(
+                f"{API_URL}/construction-zones/{zone_id}/pedestrian-analysis",
+                params={"radius_km": 1.0},
+                timeout=45
+            )
+            if pedestrian_response.status_code == 200:
+                pedestrian_data = pedestrian_response.json().get(
+                    "pedestrian_analysis", {}
+                )
+                if pedestrian_data.get("status") != "success":
+                    pedestrian_error = pedestrian_data.get(
+                        "message", "Pedestrian network data is unavailable."
+                    )
+            else:
+                pedestrian_error = (
+                    f"Pedestrian analysis service returned "
+                    f"{pedestrian_response.status_code}: "
+                    f"{pedestrian_response.text[:300]}"
+                )
+        except requests.exceptions.RequestException as error:
+            pedestrian_error = str(error)
+
+        if nearby_error:
+            st.warning(
+                "The construction map will still be shown, but nearby "
+                f"facility markers are unavailable: {nearby_error}"
+            )
+
+        if pedestrian_error:
+            st.warning(
+                "The construction map will still be shown, but mapped "
+                f"pedestrian paths/crossings are unavailable: {pedestrian_error}"
             )
 
         # Create map
