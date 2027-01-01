@@ -15,15 +15,20 @@ st.set_page_config(
 # Backend URL
 import os
 
-API_URL = os.getenv(
-    "API_URL",
-    "https://workzone-lens.onrender.com"
-).rstrip("/")
+# Prefer an explicitly configured environment variable. Fall back to
+# Streamlit secrets, then to the deployed FastAPI service.
+API_URL = os.getenv("API_URL", "").strip()
 
-try:
-    API_URL = st.secrets["API_URL"].rstrip("/")
-except Exception:
-    pass
+if not API_URL:
+    try:
+        API_URL = str(st.secrets.get("API_URL", "")).strip()
+    except Exception:
+        API_URL = ""
+
+if not API_URL:
+    API_URL = "https://workzone-lens.onrender.com"
+
+API_URL = API_URL.rstrip("/")
 
 # Dashboard heading
 st.title("🏗️ WorkZone Lens")
