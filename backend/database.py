@@ -8,11 +8,11 @@ def get_connection():
     connection.row_factory = sqlite3.Row
     return connection
 
-
 def create_tables():
     connection = get_connection()
     cursor = connection.cursor()
 
+    # Existing construction zones table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS construction_zones (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +27,20 @@ def create_tables():
         )
     """)
 
-    # Upgrade existing databases without deleting records
+    # New citizen reports table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS citizen_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            zone_id INTEGER NOT NULL,
+            issue_type TEXT NOT NULL,
+            description TEXT,
+            latitude REAL NOT NULL,
+            longitude REAL NOT NULL,
+            photo_filename TEXT NOT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     existing_columns = [
         row["name"]
         for row in cursor.execute(
@@ -51,6 +64,7 @@ def create_tables():
 
     connection.commit()
     connection.close()
+
 
 
 if __name__ == "__main__":

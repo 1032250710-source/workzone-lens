@@ -39,7 +39,9 @@ def calculate_impact(nearby_places):
             level = "Low"
 
         total_score += score
-    impact_results.append({
+
+        # Store every facility inside the loop
+        impact_results.append({
             "name": place.get("name", "Unnamed Location"),
             "category": category,
             "latitude": place.get("latitude"),
@@ -63,3 +65,4 @@ def calculate_impact(nearby_places):
         "overall_impact_level": overall_level,
         "facility_impacts": impact_results
     }
+

@@ -1,6 +1,7 @@
 
+
 fastapi
-uvicorn
+uvicorn[standard]
 streamlit
 requests
 pandas
@@ -8,15 +9,11 @@ numpy
 folium
 streamlit-folium
 geopandas
-osmnx
+osmnx==2.2.0
 networkx
 plotly
 pillow
 python-multipart
-fastapi
-uvicorn
 pydantic
-osmnx
-geopandas
 shapely
 geopy
