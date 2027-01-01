@@ -4,7 +4,6 @@ from pydantic import BaseModel
 from backend.database import get_connection, create_tables
 from backend.geospatial import find_nearby_infrastructure
 from backend.impact import calculate_impact
-from backend.impact import calculate_impact
 from backend.pedestrian import analyze_pedestrian_network
 from fastapi import UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
