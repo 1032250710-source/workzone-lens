@@ -49,10 +49,12 @@ def run_overpass_query(
     with _OVERPASS_LOCK:
         original_url = ox.settings.overpass_url
         original_timeout = ox.settings.requests_timeout
+        original_rate_limit = ox.settings.overpass_rate_limit
 
         try:
-            # Bound each attempt so a slow public endpoint cannot stall the app
-            # for several minutes.
+            # These listed public instances do not use OSMnx's slot-management
+            # status protocol. Skip status polling and bound each actual query.
+            ox.settings.overpass_rate_limit = False
             ox.settings.requests_timeout = 40
 
             for endpoint in normalized:
@@ -74,3 +76,4 @@ def run_overpass_query(
         finally:
             ox.settings.overpass_url = original_url
             ox.settings.requests_timeout = original_timeout
+            ox.settings.overpass_rate_limit = original_rate_limit
